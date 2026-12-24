@@ -1,41 +1,42 @@
-FROM node:20-alpine AS base
-
-FROM base AS deps
+FROM --platform=$BUILDPLATFORM node:24-alpine AS client-builder
 WORKDIR /app
-COPY server/package.json server/package-lock.json* ./server/
-COPY client/package.json client/package-lock.json* ./client/
-WORKDIR /app/server
-RUN apk add --no-cache python3 make g++ \
-    && npm ci \
-    && apk del python3 make g++
-WORKDIR /app/client
+ARG NPM_REGISTRY=https://registry.npmjs.org/
+ENV npm_config_registry=$NPM_REGISTRY
+COPY package.json package-lock.json ./
+COPY client/package.json ./client/
 RUN npm ci
-
-FROM base AS builder
-WORKDIR /app
-COPY --from=deps /app/server/node_modules ./server/node_modules
-COPY --from=deps /app/client/node_modules ./client/node_modules
-COPY server/ ./server/
 COPY client/ ./client/
-COPY README.md README.zh.md ./
-RUN cd server && npm run build \
-    && npm prune --production
-RUN cd client && npm run build
+RUN npm run build:client
 
-FROM base AS runner
-RUN apk add --no-cache su-exec \
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS server-builder
+WORKDIR /app/server
+ARG GOPROXY=https://proxy.golang.org,direct
+ENV GOPROXY=$GOPROXY \
+    CGO_ENABLED=0
+ARG TARGETOS
+ARG TARGETARCH
+ARG TARGETVARIANT
+COPY server/go.mod server/go.sum ./
+RUN go mod download
+COPY server/ ./
+RUN case "$TARGETARCH" in \
+      arm) export GOARM="${TARGETVARIANT#v}" ;; \
+      *) unset GOARM ;; \
+    esac; \
+    GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/version-monitor .
+
+FROM alpine:3.22 AS runner
+RUN apk add --no-cache ca-certificates su-exec \
     && addgroup --system --gid 1001 nodejs \
     && adduser --system --uid 1001 appuser
 WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=builder /app/server/dist ./server/dist
-COPY --from=builder /app/server/node_modules ./server/node_modules
-COPY --from=builder /app/server/package.json ./server/
-COPY --from=builder /app/client/dist ./client/dist
-COPY --from=builder /app/README.md /app/README.zh.md ./
+ENV PORT=3000
+COPY --from=server-builder /out/version-monitor ./version-monitor
+COPY --from=client-builder /app/client/dist ./client/dist
+COPY package.json ./package.json
+COPY README.md README.zh.md ./
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 EXPOSE 3000
-ENV PORT=3000
 ENTRYPOINT ["/entrypoint.sh"]
-CMD ["node", "server/dist/index.js"]
+CMD ["./version-monitor"]

@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { GitBranch, AlertCircle, CheckCircle, Clock } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { useRepoStore } from '@/stores';
 import { useI18nStore } from '@/i18n';
 
@@ -94,15 +94,14 @@ export function Dashboard() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {repo.latestVersionUrl && (
-                      <Button variant="outline" size="sm" asChild>
-                        <a
-                          href={repo.latestVersionUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {t('dashboard.viewRelease')}
-                        </a>
-                      </Button>
+                      <a
+                        href={repo.latestVersionUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                      >
+                        {t('dashboard.viewRelease')}
+                      </a>
                     )}
                     <Button size="sm" onClick={() => markUpdated(repo.id)}>
                       {t('dashboard.markUpdated')}
@@ -118,9 +117,9 @@ export function Dashboard() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>{t('dashboard.recentRepos')}</CardTitle>
-          <Button variant="outline" size="sm" asChild>
-            <Link to="/repos">{t('dashboard.viewAll')}</Link>
-          </Button>
+          <Link to="/repos" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            {t('dashboard.viewAll')}
+          </Link>
         </CardHeader>
         <CardContent>
           {repos.length === 0 ? (

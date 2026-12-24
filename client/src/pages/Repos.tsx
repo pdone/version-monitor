@@ -14,6 +14,7 @@ import { RefreshCw, Trash2, ExternalLink, Check, Pencil, Clock, ArrowUpDown, Arr
 import { useRepoStore, useSettingsStore } from '@/stores';
 import { AddRepoDialog } from '@/components/AddRepoDialog';
 import { EditRepoDialog } from '@/components/EditRepoDialog';
+import { Dialog, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/toast';
 import { useI18nStore } from '@/i18n';
 import type { Repository } from '@/lib/api';
@@ -26,6 +27,7 @@ export function Repos() {
   const { settings, fetchSettings } = useSettingsStore();
   const { t } = useI18nStore();
   const [editRepo, setEditRepo] = useState<{ id: number; owner: string; repo: string; useGlobalCron: boolean; cronExpression: string; localVersion?: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null);
   const [sortField, setSortField] = useState<SortField>(() => {
     return (localStorage.getItem('repos-sort-field') as SortField) || 'updatedAt';
   });
@@ -50,14 +52,19 @@ export function Repos() {
     }
   };
 
-  const handleDelete = async (id: number, name: string) => {
-    if (confirm(t('repos.confirmDelete', { name }))) {
-      try {
-        await deleteRepo(id);
-        toast({ title: t('repos.deleteSuccess') });
-      } catch (err: any) {
-        toast({ title: t('repos.deleteFailed'), description: err.message, variant: 'destructive' });
-      }
+  const requestDelete = (id: number, name: string) => {
+    setDeleteTarget({ id, name });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    const { id } = deleteTarget;
+    setDeleteTarget(null);
+    try {
+      await deleteRepo(id);
+      toast({ title: t('repos.deleteSuccess') });
+    } catch (err: any) {
+      toast({ title: t('repos.deleteFailed'), description: err.message, variant: 'destructive' });
     }
   };
 
@@ -90,7 +97,7 @@ export function Repos() {
   };
 
   const sortRepos = (reposToSort: Repository[]) => {
-    return [...reposToSort].sort((a, b) => {
+    return reposToSort.toSorted((a, b) => {
       let comparison = 0;
       if (sortField === 'name') {
         const nameA = `${a.owner}/${a.repo}`.toLowerCase();
@@ -240,13 +247,13 @@ export function Repos() {
                                 {t('repos.markUpdated')}
                               </Button>
                             )}
-                            <Button variant="outline" size="sm" onClick={() => setEditRepo({ id: repo.id, owner: repo.owner, repo: repo.repo, useGlobalCron: repo.useGlobalCron, cronExpression: repo.cronExpression || '0 */6 * * *', localVersion: repo.localVersion || '' })}>
+                            <Button variant="outline" size="sm" aria-label={t('common.edit')} onClick={() => setEditRepo({ id: repo.id, owner: repo.owner, repo: repo.repo, useGlobalCron: repo.useGlobalCron, cronExpression: repo.cronExpression || '0 */6 * * *', localVersion: repo.localVersion || '' })}>
                               <Pencil className="h-3 w-3" />
                             </Button>
-                            <Button variant="outline" size="sm" onClick={() => handleCheck(repo.id)}>
+                            <Button variant="outline" size="sm" aria-label={t('repos.checkNow')} onClick={() => handleCheck(repo.id)}>
                               <RefreshCw className="h-3 w-3" />
                             </Button>
-                            <Button variant="outline" size="sm" onClick={() => handleDelete(repo.id, `${repo.owner}/${repo.repo}`)}>
+                            <Button variant="outline" size="sm" aria-label={t('common.delete')} onClick={() => requestDelete(repo.id, `${repo.owner}/${repo.repo}`)}>
                               <Trash2 className="h-3 w-3" />
                             </Button>
                           </div>
@@ -317,13 +324,13 @@ export function Repos() {
                           {t('repos.markUpdated')}
                         </Button>
                       )}
-                      <Button variant="outline" size="sm" onClick={() => setEditRepo({ id: repo.id, owner: repo.owner, repo: repo.repo, useGlobalCron: repo.useGlobalCron, cronExpression: repo.cronExpression || '0 */6 * * *', localVersion: repo.localVersion || '' })}>
+                      <Button variant="outline" size="sm" aria-label={t('common.edit')} onClick={() => setEditRepo({ id: repo.id, owner: repo.owner, repo: repo.repo, useGlobalCron: repo.useGlobalCron, cronExpression: repo.cronExpression || '0 */6 * * *', localVersion: repo.localVersion || '' })}>
                         <Pencil className="h-3 w-3" />
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleCheck(repo.id)}>
+                      <Button variant="outline" size="sm" aria-label={t('repos.checkNow')} onClick={() => handleCheck(repo.id)}>
                         <RefreshCw className="h-3 w-3" />
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleDelete(repo.id, `${repo.owner}/${repo.repo}`)}>
+                      <Button variant="outline" size="sm" aria-label={t('common.delete')} onClick={() => requestDelete(repo.id, `${repo.owner}/${repo.repo}`)}>
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
@@ -419,13 +426,13 @@ export function Repos() {
                                 {t('repos.markUpdated')}
                               </Button>
                             )}
-                            <Button variant="outline" size="sm" onClick={() => setEditRepo({ id: repo.id, owner: repo.owner, repo: repo.repo, useGlobalCron: repo.useGlobalCron, cronExpression: repo.cronExpression || '0 */6 * * *', localVersion: repo.localVersion || '' })}>
+                            <Button variant="outline" size="sm" aria-label={t('common.edit')} onClick={() => setEditRepo({ id: repo.id, owner: repo.owner, repo: repo.repo, useGlobalCron: repo.useGlobalCron, cronExpression: repo.cronExpression || '0 */6 * * *', localVersion: repo.localVersion || '' })}>
                               <Pencil className="h-3 w-3" />
                             </Button>
-                            <Button variant="outline" size="sm" onClick={() => handleCheck(repo.id)}>
+                            <Button variant="outline" size="sm" aria-label={t('repos.checkNow')} onClick={() => handleCheck(repo.id)}>
                               <RefreshCw className="h-3 w-3" />
                             </Button>
-                            <Button variant="outline" size="sm" onClick={() => handleDelete(repo.id, `${repo.owner}/${repo.repo}`)}>
+                            <Button variant="outline" size="sm" aria-label={t('common.delete')} onClick={() => requestDelete(repo.id, `${repo.owner}/${repo.repo}`)}>
                               <Trash2 className="h-3 w-3" />
                             </Button>
                           </div>
@@ -496,13 +503,13 @@ export function Repos() {
                           {t('repos.markUpdated')}
                         </Button>
                       )}
-                      <Button variant="outline" size="sm" onClick={() => setEditRepo({ id: repo.id, owner: repo.owner, repo: repo.repo, useGlobalCron: repo.useGlobalCron, cronExpression: repo.cronExpression || '0 */6 * * *', localVersion: repo.localVersion || '' })}>
+                      <Button variant="outline" size="sm" aria-label={t('common.edit')} onClick={() => setEditRepo({ id: repo.id, owner: repo.owner, repo: repo.repo, useGlobalCron: repo.useGlobalCron, cronExpression: repo.cronExpression || '0 */6 * * *', localVersion: repo.localVersion || '' })}>
                         <Pencil className="h-3 w-3" />
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleCheck(repo.id)}>
+                      <Button variant="outline" size="sm" aria-label={t('repos.checkNow')} onClick={() => handleCheck(repo.id)}>
                         <RefreshCw className="h-3 w-3" />
                       </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleDelete(repo.id, `${repo.owner}/${repo.repo}`)}>
+                      <Button variant="outline" size="sm" aria-label={t('common.delete')} onClick={() => requestDelete(repo.id, `${repo.owner}/${repo.repo}`)}>
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
@@ -523,6 +530,25 @@ export function Repos() {
           globalCron={globalCron}
         />
       )}
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>{t('repos.confirmDelete', { name: deleteTarget?.name ?? '' })}</DialogTitle>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="destructive" onClick={handleConfirmDelete}>
+            {t('common.delete')}
+          </Button>
+        </DialogFooter>
+      </Dialog>
     </div>
   );
 }

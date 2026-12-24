@@ -5,6 +5,11 @@ const localeLabels: Record<Locale, string> = {
   zh: '中',
 };
 
+const localeNames: Record<Locale, string> = {
+  en: 'English',
+  zh: '中文',
+};
+
 export function LanguageSwitcher() {
   const { locale, setLocale } = useI18nStore();
 
@@ -13,6 +18,10 @@ export function LanguageSwitcher() {
       {(Object.keys(localeLabels) as Locale[]).map((loc) => (
         <button
           key={loc}
+          type="button"
+          lang={loc}
+          aria-label={localeNames[loc]}
+          aria-pressed={locale === loc}
           onClick={() => setLocale(loc)}
           className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
             locale === loc

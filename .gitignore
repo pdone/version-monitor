@@ -13,6 +13,8 @@ dist/
 # Misc
 .DS_Store
 *.local
+*.tsbuildinfo
+*.tar.gz
 
 # Environment
 .env

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -53,68 +52,68 @@ export function EditRepoDialog({ open, onOpenChange, repo, onSubmit, globalCron 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>{t('editRepoDialog.title')}</DialogTitle>
-            <DialogDescription>
-              {repo.owner}/{repo.repo}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
+      <form onSubmit={handleSubmit}>
+        <DialogHeader>
+          <DialogTitle>{t('editRepoDialog.title')}</DialogTitle>
+          <DialogDescription>
+            {repo.owner}/{repo.repo}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="edit-local-version">{t('editRepoDialog.localVersion')}</Label>
+            <Input
+              id="edit-local-version"
+              name="localVersion"
+              placeholder={t('editRepoDialog.localVersionPlaceholder')}
+              value={localVersion}
+              onChange={(e) => setLocalVersion(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t('editRepoDialog.localVersionHelp')}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="edit-useGlobalCron"
+              checked={useGlobalCron}
+              onCheckedChange={(checked) => setUseGlobalCron(checked === true)}
+            />
+            <Label htmlFor="edit-useGlobalCron" className="cursor-pointer">{t('editRepoDialog.useGlobalCron')}</Label>
+          </div>
+          {!useGlobalCron && (
             <div className="space-y-2">
-              <Label htmlFor="edit-local-version">{t('editRepoDialog.localVersion')}</Label>
+              <Label htmlFor="edit-cron">{t('editRepoDialog.cronExpression')}</Label>
               <Input
-                id="edit-local-version"
-                placeholder={t('editRepoDialog.localVersionPlaceholder')}
-                value={localVersion}
-                onChange={(e) => setLocalVersion(e.target.value)}
+                id="edit-cron"
+                name="cronExpression"
+                placeholder="0 */6 * * *"
+                value={cronExpression}
+                onChange={(e) => setCronExpression(e.target.value)}
+                required
               />
               <p className="text-xs text-muted-foreground">
-                {t('editRepoDialog.localVersionHelp')}
+                {t('editRepoDialog.cronHelp').split('{link}')[0]}
+                <a
+                  href="https://crontab.guru"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  crontab.guru
+                </a>
+                {t('editRepoDialog.cronHelp').split('{link}')[1]}
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="edit-useGlobalCron"
-                checked={useGlobalCron}
-                onCheckedChange={(checked) => setUseGlobalCron(checked === true)}
-              />
-              <Label htmlFor="edit-useGlobalCron" className="cursor-pointer">{t('editRepoDialog.useGlobalCron')}</Label>
-            </div>
-            {!useGlobalCron && (
-              <div className="space-y-2">
-                <Label htmlFor="edit-cron">{t('editRepoDialog.cronExpression')}</Label>
-                <Input
-                  id="edit-cron"
-                  placeholder="0 */6 * * *"
-                  value={cronExpression}
-                  onChange={(e) => setCronExpression(e.target.value)}
-                  required
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('editRepoDialog.cronHelp').split('{link}')[0]}
-                  <a
-                    href="https://crontab.guru"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    crontab.guru
-                  </a>
-                  {t('editRepoDialog.cronHelp').split('{link}')[1]}
-                </p>
-              </div>
-            )}
-            {error && <p className="text-sm text-destructive">{error}</p>}
-          </div>
-          <DialogFooter>
-            <Button type="submit" disabled={loading}>
-              {loading ? t('editRepoDialog.saving') : t('editRepoDialog.save')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
+          )}
+          {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
+        <DialogFooter>
+          <Button type="submit" disabled={loading}>
+            {loading ? t('editRepoDialog.saving') : t('editRepoDialog.save')}
+          </Button>
+        </DialogFooter>
+      </form>
     </Dialog>
   );
 }

@@ -1,18 +1,26 @@
 {
   "name": "version-monitor",
-  "version": "1.1.2",
+  "version": "2.0.0",
   "description": "Monitor GitHub repository releases",
   "private": true,
+  "workspaces": [
+    "client"
+  ],
   "scripts": {
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:server": "cd server && npm run dev",
+    "dev:server": "cd server && go run .",
     "dev:client": "cd client && npm run dev",
     "build": "npm run build:server && npm run build:client",
-    "build:server": "cd server && npm run build",
+    "build:server": "cd server && go build -o dist/version-monitor .",
     "build:client": "cd client && npm run build",
-    "start": "cd server && npm start"
+    "start": "cd server && ./dist/version-monitor"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^10.1.0"
+  },
+  "overrides": {
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "6.1.6"
+    }
   }
 }

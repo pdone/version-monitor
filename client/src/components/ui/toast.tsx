@@ -38,6 +38,7 @@ export function Toaster() {
       {toasts.map((t) => (
         <div
           key={t.id}
+          role={t.variant === 'destructive' ? 'alert' : 'status'}
           className={cn(
             'pointer-events-auto relative flex w-full items-center justify-between space-x-4 overflow-hidden rounded-md border p-4 shadow-lg transition-all',
             t.variant === 'destructive'
@@ -52,6 +53,8 @@ export function Toaster() {
             )}
           </div>
           <button
+            type="button"
+            aria-label="Close"
             onClick={() =>
               setToasts((prev) => prev.filter((toast) => toast.id !== t.id))
             }

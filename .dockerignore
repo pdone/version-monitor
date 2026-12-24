@@ -2,6 +2,7 @@ node_modules
 server/node_modules
 client/node_modules
 server/dist
+server/data
 client/dist
 data
 .git
@@ -14,5 +15,6 @@ data
 .env
 .env.*
 *.tsbuildinfo
+*.tar.gz
 Dockerfile
 docker-compose.yml

@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { repoApi, settingsApi, Repository } from '@/lib/api';
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 interface RepoState {
   repos: Repository[];
   loading: boolean;
@@ -33,8 +37,8 @@ export const useRepoStore = create<RepoState>((set, get) => ({
     try {
       await repoApi.create({ owner, repo, useGlobalCron, cronExpression });
       await get().fetchRepos();
-    } catch (error: any) {
-      const message = error.response?.data?.error || 'Failed to add repository';
+    } catch (error) {
+      const message = getErrorMessage(error, 'Failed to add repository');
       set({ error: message, loading: false });
       throw new Error(message);
     }
@@ -45,8 +49,8 @@ export const useRepoStore = create<RepoState>((set, get) => ({
     try {
       await repoApi.update(id, data);
       await get().fetchRepos();
-    } catch (error: any) {
-      const message = error.response?.data?.error || 'Failed to update repository';
+    } catch (error) {
+      const message = getErrorMessage(error, 'Failed to update repository');
       set({ error: message, loading: false });
       throw new Error(message);
     }
@@ -57,8 +61,8 @@ export const useRepoStore = create<RepoState>((set, get) => ({
     try {
       await repoApi.delete(id);
       await get().fetchRepos();
-    } catch (error: any) {
-      const message = error.response?.data?.error || 'Failed to delete repository';
+    } catch (error) {
+      const message = getErrorMessage(error, 'Failed to delete repository');
       set({ error: message, loading: false });
       throw new Error(message);
     }
@@ -68,8 +72,8 @@ export const useRepoStore = create<RepoState>((set, get) => ({
     try {
       await repoApi.markUpdated(id);
       await get().fetchRepos();
-    } catch (error: any) {
-      const message = error.response?.data?.error || 'Failed to mark as updated';
+    } catch (error) {
+      const message = getErrorMessage(error, 'Failed to mark as updated');
       set({ error: message });
       throw new Error(message);
     }
@@ -79,8 +83,8 @@ export const useRepoStore = create<RepoState>((set, get) => ({
     try {
       await repoApi.triggerCheck(id);
       await get().fetchRepos();
-    } catch (error: any) {
-      const message = error.response?.data?.error || 'Failed to check repository';
+    } catch (error) {
+      const message = getErrorMessage(error, 'Failed to check repository');
       set({ error: message });
       throw new Error(message);
     }
@@ -128,8 +132,8 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     try {
       const settings = await settingsApi.update(data);
       set({ settings, loading: false });
-    } catch (error: any) {
-      const message = error.response?.data?.error || 'Failed to update settings';
+    } catch (error) {
+      const message = getErrorMessage(error, 'Failed to update settings');
       set({ error: message, loading: false });
       throw new Error(message);
     }
@@ -138,8 +142,8 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   testNotification: async (channel?: string, templates?: Record<string, string>) => {
     try {
       return await settingsApi.testNotification(channel, templates);
-    } catch (error: any) {
-      const message = error.response?.data?.error || 'Failed to send test notification';
+    } catch (error) {
+      const message = getErrorMessage(error, 'Failed to send test notification');
       throw new Error(message);
     }
   },

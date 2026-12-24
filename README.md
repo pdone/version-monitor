@@ -14,8 +14,9 @@ A web application to monitor GitHub repository releases. Get notified when new v
 - Global cron schedule & per-repo custom cron schedule
 - Dark/Light/System theme support
 - Multi-language support (English, 简体中文)
-- Notifications via Webhook, ntfy, and VoceChat
-- Custom HTTP method & headers for each notification channel
+- Notifications via Webhook, ntfy, VoceChat, and ServerChan Max
+- Independent enable switch for each notification channel (off by default)
+- Custom HTTP method & headers for Webhook, ntfy, and VoceChat
 - Message template with variable substitution
 - Test notification sending
 - Batch notification for global cron repos
@@ -40,15 +41,14 @@ A web application to monitor GitHub repository releases. Get notified when new v
 ## Tech Stack
 
 ### Backend
-- Node.js + TypeScript
-- Express.js
-- Drizzle ORM + better-sqlite3
-- node-cron
-- @octokit/rest
-- Zod
+- Go
+- net/http
+- modernc.org/sqlite (pure Go SQLite driver)
+- robfig/cron
+- GitHub REST API
 
 ### Frontend
-- React 18 + TypeScript
+- React 19 + TypeScript
 - Vite
 - Tailwind CSS + shadcn/ui
 - Zustand
@@ -82,6 +82,13 @@ docker compose up -d
 
 3. Open http://localhost:3000 in your browser
 
+Environment variables:
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `PORT` | Server listen port | `3000` |
+| `DATA_DIR` | SQLite database directory | `data` (`/app/data` in the container) |
+
 ### Docker Build from Source
 
 ```bash
@@ -90,11 +97,18 @@ cd version-monitor
 docker compose up -d --build
 ```
 
+The build stage accepts `GOPROXY` (default: `https://proxy.golang.org,direct`) and `NPM_REGISTRY` (default: `https://registry.npmjs.org/`) build arguments. Both the frontend and Go builds run on the current build platform while the runtime stage uses the target architecture image, so ARM images can be cross-built directly:
+
+```bash
+docker buildx build --platform linux/arm64 -t version-monitor:arm64 .
+```
+
 ### Manual Installation
 
 #### Prerequisites
 
-- Node.js 20+
+- Go 1.26+
+- Node.js 22+
 - npm
 
 #### Steps
@@ -102,8 +116,6 @@ docker compose up -d --build
 1. Install dependencies:
 ```bash
 npm install
-cd server && npm install
-cd ../client && npm install
 ```
 
 2. Start the development server:
@@ -123,7 +135,7 @@ npm run build
 npm start
 ```
 
-Open http://localhost:3000 (Express serves both API and frontend static files)
+Open http://localhost:3000 (the Go server serves both API and frontend static files)
 
 ## Usage
 
@@ -151,20 +163,23 @@ You can protect the web interface with a password:
 2. Enter your access password
 3. Click Save
 
-When enabled, users must enter the password to access the interface. The authentication state is stored in a cookie for 30 days if "Remember me" is checked.
+When enabled, users must enter the password to access the interface. The authentication state is maintained by the backend via an HttpOnly cookie; if "Remember me" is checked, the cookie is kept for 30 days, otherwise it lasts for the current session only. Use `POST /api/auth/logout` to log out.
 
 ### Notifications
 
-Configure one or more notification channels in Settings:
+Configure one or more notification channels in Settings. Each channel has an independent enable switch (off by default for new installs; channels that were already configured on upgrade keep their enabled state). Notifications and tests are only sent for enabled channels:
 
 - **Webhook**: Send HTTP request to a URL when new release is detected
 - **ntfy**: Push notifications via ntfy.sh
 - **VoceChat**: Send notifications to a VoceChat channel or user
+- **ServerChan Max**: Push notifications via [Server酱 Max](https://doc.max.ft07.com/api/) using a `scx-<uid>-...` SendKey; the dedicated endpoint is resolved automatically and requests are authenticated with Bearer auth
 
-Each channel supports:
+Webhook, ntfy, and VoceChat support:
 - Custom HTTP method (GET/POST)
 - Custom request headers
 - Custom message body template
+
+ServerChan Max supports custom title/message templates and optional tags (separated by `|`, up to 10 tags).
 
 #### Template Variables
 
@@ -174,7 +189,7 @@ Each channel supports:
 | `{repo}` | Repository name |
 | `{repo_full}` | Full name (owner/repo) |
 | `{latest_ver}` | Latest version |
-| `{local_ver}` | Local (current) version |
+| `{local_ver}` | Local version: uses the manually marked version first, falls back to the last checked version, or `N/A` if neither exists |
 | `{release_url}` | Release URL |
 | `{timestamp}` | ISO timestamp |
 
@@ -225,6 +240,7 @@ Use [crontab.guru](https://crontab.guru) for help with cron expressions.
 |--------|------|-------------|
 | GET | /api/auth/check | Check if authentication is required |
 | POST | /api/auth/verify | Verify password |
+| POST | /api/auth/logout | Log out (clears the auth cookie) |
 
 ### About
 
@@ -237,6 +253,7 @@ Use [crontab.guru](https://crontab.guru) for help with cron expressions.
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | /api/status | Server status |
+| GET | /api/latest-version | Get the latest release version of the project |
 
 ## CI/CD
 
@@ -246,6 +263,22 @@ When a new tag is pushed (e.g., `v1.0.0`), GitHub Actions will automatically bui
 git tag v1.0.0
 git push origin v1.0.0
 ```
+
+## Core Logic
+
+```
+Add repository → fetch latest release → record both local_version and latest_version
+    ↓
+Scheduled polling (global cron / per-repo cron) → fetch latest release
+    ↓
+New version detected (differs from both local_version and the previous latest_version) → has_update = true + send one notification
+    ↓
+Subsequent checks for the same version do not notify again; latest_version is updated to the new version
+    ↓
+User clicks "Mark as updated" → local_version = latest_version → has_update = false
+```
+
+In notifications, `{local_ver}` uses the manually marked `local_version` first, falling back to the last checked `latest_version` when unmarked.
 
 ## License
 

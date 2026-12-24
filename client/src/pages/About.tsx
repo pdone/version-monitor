@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useI18nStore } from '@/i18n';
+import { request } from '@/lib/api';
 
 export function About() {
   const { locale, t } = useI18nStore();
@@ -12,8 +13,7 @@ export function About() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`/api/about?lang=${locale}`)
-      .then(res => res.json())
+    request<{ content: string }>(`/about?lang=${locale}`)
       .then(data => {
         setContent(data.content);
         setLoading(false);
@@ -25,12 +25,10 @@ export function About() {
   }, [locale]);
 
   useEffect(() => {
-    fetch('/api/status')
-      .then(res => res.json())
+    request<{ version?: string }>('/status')
       .then(data => setCurrentVersion(data.version || ''))
       .catch(() => {});
-    fetch('/api/latest-version')
-      .then(res => res.json())
+    request<{ version?: string }>('/latest-version')
       .then(data => setLatestVersion(data.version || ''))
       .catch(() => {});
   }, []);

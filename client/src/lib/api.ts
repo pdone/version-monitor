@@ -1,11 +1,41 @@
-import axios from 'axios';
+export class ApiError extends Error {
+  status: number;
 
-const api = axios.create({
-  baseURL: '/api',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (options.body !== undefined && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const res = await fetch(`/api${path}`, { ...options, headers });
+
+  if (!res.ok) {
+    let message = `Request failed with status ${res.status}`;
+    try {
+      const data = await res.json();
+      if (data && typeof data.error === 'string') {
+        message = data.error;
+      }
+    } catch {
+      // Ignore non-JSON error bodies
+    }
+    throw new ApiError(message, res.status);
+  }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  const text = await res.text();
+  return text ? (JSON.parse(text) as T) : (undefined as T);
+}
 
 export interface Repository {
   id: number;
@@ -27,26 +57,27 @@ export interface Repository {
 }
 
 export const repoApi = {
-  getAll: () => api.get<Repository[]>('/repos').then(res => res.data),
-  getById: (id: number) => api.get<Repository>(`/repos/${id}`).then(res => res.data),
+  getAll: () => request<Repository[]>('/repos'),
+  getById: (id: number) => request<Repository>(`/repos/${id}`),
   create: (data: { owner: string; repo: string; useGlobalCron?: boolean; cronExpression?: string }) =>
-    api.post<Repository>('/repos', data).then(res => res.data),
+    request<Repository>('/repos', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: number, data: Partial<Repository>) =>
-    api.put<Repository>(`/repos/${id}`, data).then(res => res.data),
-  delete: (id: number) => api.delete(`/repos/${id}`),
+    request<Repository>(`/repos/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  delete: (id: number) => request<void>(`/repos/${id}`, { method: 'DELETE' }),
   markUpdated: (id: number) =>
-    api.post<Repository>(`/repos/${id}/mark-updated`).then(res => res.data),
+    request<Repository>(`/repos/${id}/mark-updated`, { method: 'POST' }),
   triggerCheck: (id: number) =>
-    api.post<Repository>(`/repos/${id}/check`).then(res => res.data),
+    request<Repository>(`/repos/${id}/check`, { method: 'POST' }),
 };
 
 export const settingsApi = {
-  get: () => api.get<Record<string, string>>('/settings').then(res => res.data),
-  getDefaults: () => api.get<Record<string, string>>('/settings/defaults').then(res => res.data),
+  get: () => request<Record<string, string>>('/settings'),
+  getDefaults: () => request<Record<string, string>>('/settings/defaults'),
   update: (data: Record<string, string>) =>
-    api.put<Record<string, string>>('/settings', data).then(res => res.data),
+    request<Record<string, string>>('/settings', { method: 'PUT', body: JSON.stringify(data) }),
   testNotification: (channel?: string, templates?: Record<string, string>) =>
-    api.post<{ message: string; errors?: string[] }>('/settings/test-notification', { channel, templates }).then(res => res.data),
+    request<{ message: string; errors?: string[] }>('/settings/test-notification', {
+      method: 'POST',
+      body: JSON.stringify({ channel, templates }),
+    }),
 };
-
-export default api;
